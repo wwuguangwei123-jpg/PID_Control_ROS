@@ -1,7 +1,7 @@
 #include <ros/ros.h>
 #include <std_msgs/Float64.h>
-#include "pid_control/PIDController.hpp" // 注意这里的包含路径
-
+#include "pid_control/PIDController.hpp" 
+#include <tf/transform_broadcaster.h>
 // 全局变量或类成员，用于在回调函数中访问
 control::PIDController my_pid(0.5, 0.01, 0.1, -50.0, 50.0);
 ros::Publisher control_pub;
@@ -23,6 +23,19 @@ void stateCallback(const std_msgs::Float64::ConstPtr& msg) {
 }
 
 int main(int argc, char** argv) {
+   static tf::TransformBroadcaster br;
+   tf::Transform transform;
+
+    // 1. 设置平移 (x, y, z)
+   transform.setOrigin(tf::Vector3(current_val/10.0, 0.0, 0.0));
+
+    // 2. 设置旋转 (这里就用到了你之前学的旋转知识)
+   tf::Quaternion q;
+   q.setRPY(0, 0, 0.785); // 0.785 弧度 ≈ 45度
+   transform.setRotation(q);
+
+// 3. 广播坐标系：从“地图(map)”到“机器人(base_link)”
+    br.sendTransform(tf::StampedTransform(transform, ros::Time::now(), "map", "base_link"));
     ros::init(argc, argv, "pid_node");
     ros::NodeHandle nh;
 
